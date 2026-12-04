@@ -157,7 +157,7 @@ A fix during review updates the same submission.
 
 | Version | Commit | Submitted | Marketplace submission | Status |
 |---|---|---|---|---|
-| 0.5.5 | `02fd2e6` | 2026-11-25 | [#15924](https://github.com/omacom/omarchy-plugin-marketplace/issues/15924) | In review |
+| 0.5.5 | `02fd2e6` | 2026-11-25 | [#15924](https://github.com/omacom/omarchy-plugin-marketplace/issues/15924) | Verified 2026-12-03 |
 | 0.5.4 | `88c1123` | 2026-11-13 | [#14827](https://github.com/omacom/omarchy-plugin-marketplace/issues/14827) | Verified 2026-11-13 (0.5.1–0.5.4 in one review) |
 | 0.5.0 | `e2d3733` | 2026-10-24 | [#12766](https://github.com/omacom/omarchy-plugin-marketplace/issues/12766) | Verified 2026-10-26 |
 | 0.4.0 | `a9aafbb` | 2026-10-08 | [#10621](https://github.com/omacom/omarchy-plugin-marketplace/issues/10621) | Verified 2026-10-08 |
