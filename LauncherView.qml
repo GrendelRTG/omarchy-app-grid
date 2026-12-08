@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import QtQuick
 import QtQuick.Effects
 import qs.Commons
+import qs.Commons as Commons
 
 // GNOME-style app grid. Everything on screen is a function of `progress`
 // (0 = gone, 1 = fully open), so the keyboard path animates it and the
@@ -1687,7 +1688,7 @@ Item {
 
       Rectangle {
         anchors.fill: parent
-        color: Util.alpha(Color.background, 0.55)
+        color: Util.alpha(Commons.Color.background, 0.55)
       }
     }
 
@@ -1717,9 +1718,9 @@ Item {
         radius: height / 2
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.round(root.screenHeight * 0.07)
-        color: Util.alpha(Color.background, 0.8)
+        color: Util.alpha(Commons.Color.background, 0.8)
         border.width: 1
-        border.color: Util.alpha(Color.foreground, searchInput.activeFocus ? 0.4 : 0.15)
+        border.color: Util.alpha(Commons.Color.foreground, searchInput.activeFocus ? 0.4 : 0.15)
 
         MouseArea { anchors.fill: parent; onClicked: searchInput.forceActiveFocus() }
 
@@ -1728,7 +1729,7 @@ Item {
           anchors.fill: searchInput
           visible: root.query.length === 0
           text: "Type to search"
-          color: Util.alpha(Color.foreground, 0.5)
+          color: Util.alpha(Commons.Color.foreground, 0.5)
           font.family: Style.font.family
           font.pixelSize: Style.font.subtitle
           verticalAlignment: Text.AlignVCenter
@@ -1742,8 +1743,8 @@ Item {
           anchors.rightMargin: Style.space(18)
           verticalAlignment: TextInput.AlignVCenter
           horizontalAlignment: TextInput.AlignHCenter
-          color: Color.foreground
-          selectionColor: Util.alpha(Color.accent, 0.4)
+          color: Commons.Color.foreground
+          selectionColor: Util.alpha(Commons.Color.accent, 0.4)
           font.family: Style.font.family
           font.pixelSize: Style.font.subtitle
           clip: true
@@ -1891,15 +1892,15 @@ Item {
             // separated the last two by 0.1 alpha, which read as identical.
             // Cards keep the same language but hold back the fill so the
             // windows inside stay readable.
-            color: pill.dropTarget ? Util.alpha(Color.accent, 0.5)
-              : root.stripExpanded ? Util.alpha(Color.background, pill.hovered ? 0.75 : 0.6)
-              : pill.focused ? Util.alpha(Color.accent, 0.75)
-              : pill.occupied ? Util.alpha(Color.foreground, pill.hovered ? 0.34 : 0.24)
-              : pill.hovered ? Util.alpha(Color.foreground, 0.12) : "transparent"
+            color: pill.dropTarget ? Util.alpha(Commons.Color.accent, 0.5)
+              : root.stripExpanded ? Util.alpha(Commons.Color.background, pill.hovered ? 0.75 : 0.6)
+              : pill.focused ? Util.alpha(Commons.Color.accent, 0.75)
+              : pill.occupied ? Util.alpha(Commons.Color.foreground, pill.hovered ? 0.34 : 0.24)
+              : pill.hovered ? Util.alpha(Commons.Color.foreground, 0.12) : "transparent"
             border.width: pill.dropTarget || pill.keySelected || (root.stripExpanded && pill.focused) ? 2 : 1
-            border.color: pill.dropTarget || pill.keySelected ? Color.accent
-              : root.stripExpanded && pill.focused ? Util.alpha(Color.accent, 0.9)
-              : Util.alpha(Color.foreground,
+            border.color: pill.dropTarget || pill.keySelected ? Commons.Color.accent
+              : root.stripExpanded && pill.focused ? Util.alpha(Commons.Color.accent, 0.9)
+              : Util.alpha(Commons.Color.foreground,
                   pill.focused ? 0.45 : pill.occupied ? 0.3 : 0.16)
             scale: pill.dropTarget ? (root.stripExpanded ? 1.06 : 1.18) : 1
             Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
@@ -1933,7 +1934,7 @@ Item {
                 textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: pill.label
-                color: Util.alpha(Color.foreground,
+                color: Util.alpha(Commons.Color.foreground,
                   pill.focused || pill.occupied ? 1 : 0.45)
                 font.family: Style.font.family
                 font.pixelSize: Style.font.caption
@@ -1958,7 +1959,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: pill.windows.length > pill.iconLimit
                 text: "+" + (pill.windows.length - pill.iconLimit)
-                color: Util.alpha(Color.foreground, 0.75)
+                color: Util.alpha(Commons.Color.foreground, 0.75)
                 font.family: Style.font.family
                 font.pixelSize: Style.font.caption
               }
@@ -1982,7 +1983,7 @@ Item {
                 anchors.centerIn: parent
                 visible: !pill.occupied
                 text: pill.label
-                color: Util.alpha(Color.foreground, 0.3)
+                color: Util.alpha(Commons.Color.foreground, 0.3)
                 font.family: Style.font.family
                 font.pixelSize: Style.font.subtitle
               }
@@ -2005,9 +2006,9 @@ Item {
                   width: placed ? Math.max(4, ipc.size[0] * miniScreen.ratio) : miniScreen.width
                   height: placed ? Math.max(4, ipc.size[1] * miniScreen.ratio) : miniScreen.height
                   radius: Style.space(3)
-                  color: Util.alpha(Color.foreground, hovered ? 0.22 : 0.12)
+                  color: Util.alpha(Commons.Color.foreground, hovered ? 0.22 : 0.12)
                   border.width: keySelected ? 2 : 1
-                  border.color: hovered || keySelected ? Color.accent : Util.alpha(Color.foreground, 0.28)
+                  border.color: hovered || keySelected ? Commons.Color.accent : Util.alpha(Commons.Color.foreground, 0.28)
                   // Not visible:false, which would drop the drag's grab.
                   opacity: dragged ? 0.35 : 1
                   // A refresh mid-drag rebuilds the boxes and takes the grab
@@ -2094,13 +2095,13 @@ Item {
                       height: width
                       radius: width / 2
                       visible: (windowBox.hovered || windowBox.keySelected) && !root.dragActive && windowBox.width >= Style.space(28)
-                      color: closeMouse.containsMouse ? Color.accent : Util.alpha(Color.background, 0.8)
+                      color: closeMouse.containsMouse ? Commons.Color.accent : Util.alpha(Commons.Color.background, 0.8)
 
                       Text {
                         textFormat: Text.PlainText
                         anchors.centerIn: parent
                         text: "×"
-                        color: closeMouse.containsMouse ? Color.background : Color.foreground
+                        color: closeMouse.containsMouse ? Commons.Color.background : Commons.Color.foreground
                         font.family: Style.font.family
                         font.pixelSize: Style.font.caption
                       }
@@ -2123,9 +2124,9 @@ Item {
                 anchors.margins: Style.space(3)
                 visible: pill.occupied
                 text: pill.label
-                color: pill.focused ? Color.accent : Util.alpha(Color.foreground, 0.8)
+                color: pill.focused ? Commons.Color.accent : Util.alpha(Commons.Color.foreground, 0.8)
                 style: Text.Outline
-                styleColor: Util.alpha(Color.background, 0.8)
+                styleColor: Util.alpha(Commons.Color.background, 0.8)
                 font.family: Style.font.family
                 font.pixelSize: Style.font.caption
                 font.bold: pill.focused
@@ -2141,9 +2142,9 @@ Item {
           width: root.stripToggleWidth
           height: root.stripPillHeight
           radius: height / 2
-          color: toggleMouse.containsMouse ? Util.alpha(Color.foreground, 0.12) : "transparent"
+          color: toggleMouse.containsMouse ? Util.alpha(Commons.Color.foreground, 0.12) : "transparent"
           border.width: 1
-          border.color: Util.alpha(Color.foreground, 0.16)
+          border.color: Util.alpha(Commons.Color.foreground, 0.16)
 
           Text {
             textFormat: Text.PlainText
@@ -2152,7 +2153,7 @@ Item {
             text: "‹"
             rotation: root.stripExpanded ? 90 : -90
             Behavior on rotation { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-            color: Util.alpha(Color.foreground, 0.7)
+            color: Util.alpha(Commons.Color.foreground, 0.7)
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
           }
@@ -2181,7 +2182,7 @@ Item {
         text: root.stripHint
         elide: Text.ElideRight
         horizontalAlignment: Text.AlignHCenter
-        color: Util.alpha(Color.foreground, 0.75)
+        color: Util.alpha(Commons.Color.foreground, 0.75)
         font.family: Style.font.family
         font.pixelSize: Style.font.caption
       }
@@ -2207,8 +2208,8 @@ Item {
               anchors.margins: Style.space(6)
               radius: Style.space(18)
               color: root.zone === "frequent" && root.frequentIndex === freq.index
-                ? Util.alpha(Color.foreground, 0.16)
-                : freqHover.containsMouse ? Util.alpha(Color.foreground, 0.08) : "transparent"
+                ? Util.alpha(Commons.Color.foreground, 0.16)
+                : freqHover.containsMouse ? Util.alpha(Commons.Color.foreground, 0.08) : "transparent"
               Behavior on color { ColorAnimation { duration: 120 } }
             }
 
@@ -2234,7 +2235,7 @@ Item {
               radius: width / 2
               anchors.horizontalCenter: parent.horizontalCenter
               y: freqIcon.y + freqIcon.height + Style.space(2)
-              color: Color.accent
+              color: Commons.Color.accent
             }
 
             Text {
@@ -2247,7 +2248,7 @@ Item {
               elide: Text.ElideRight
               maximumLineCount: 1
               text: root.itemName(freq.modelData)
-              color: Color.foreground
+              color: Commons.Color.foreground
               font.family: Style.font.family
               font.pixelSize: Style.font.body
             }
@@ -2307,7 +2308,7 @@ Item {
           anchors.centerIn: parent
           visible: root.apps.length === 0
           text: root.query.length > 0 ? "No apps match “" + root.query + "”" : ""
-          color: Util.alpha(Color.foreground, 0.6)
+          color: Util.alpha(Commons.Color.foreground, 0.6)
           font.family: Style.font.family
           font.pixelSize: Style.font.heading
         }
@@ -2340,7 +2341,7 @@ Item {
             width: Style.space(8)
             height: width
             radius: width / 2
-            color: Util.alpha(Color.foreground, index === root.page ? 0.9 : 0.3)
+            color: Util.alpha(Commons.Color.foreground, index === root.page ? 0.9 : 0.3)
             Behavior on color { ColorAnimation { duration: 150 } }
 
             MouseArea {
@@ -2361,9 +2362,9 @@ Item {
         width: Math.max(root.dashStep, dashRow.width) + Style.space(16)
         height: root.dashCell + Style.space(16)
         radius: Style.space(22)
-        color: Util.alpha(Color.background, root.dropOnDash ? 0.75 : 0.55)
+        color: Util.alpha(Commons.Color.background, root.dropOnDash ? 0.75 : 0.55)
         border.width: 1
-        border.color: Util.alpha(Color.foreground, root.dropOnDash ? 0.35 : 0.12)
+        border.color: Util.alpha(Commons.Color.foreground, root.dropOnDash ? 0.35 : 0.12)
         Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.screenHeight - height - Style.space(28)
@@ -2392,7 +2393,7 @@ Item {
               Rectangle {
                 anchors.fill: parent
                 radius: Style.space(14)
-                color: favHover.containsMouse ? Util.alpha(Color.foreground, 0.12) : "transparent"
+                color: favHover.containsMouse ? Util.alpha(Commons.Color.foreground, 0.12) : "transparent"
                 Behavior on color { ColorAnimation { duration: 120 } }
               }
 
@@ -2418,7 +2419,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: Style.space(1)
-                color: Color.accent
+                color: Commons.Color.accent
               }
 
               MouseArea {
@@ -2498,7 +2499,7 @@ Item {
         anchors.fill: parent
         visible: !!root.dragItem && !!root.dragItem.isFolder
         radius: Style.space(16)
-        color: Util.alpha(Color.foreground, 0.2)
+        color: Util.alpha(Commons.Color.foreground, 0.2)
 
         Grid {
           anchors.centerIn: parent
@@ -2540,9 +2541,9 @@ Item {
         width: folderPanel.cols * root.cellWidth + Style.space(36)
         height: folderName.height + folderGrid.height + Style.space(52)
         radius: Style.space(26)
-        color: Util.alpha(Color.background, 0.97)
+        color: Util.alpha(Commons.Color.background, 0.97)
         border.width: 1
-        border.color: Util.alpha(Color.foreground, 0.15)
+        border.color: Util.alpha(Commons.Color.foreground, 0.15)
 
         // Clicks inside the folder must not reach the catcher behind it.
         MouseArea { anchors.fill: parent }
@@ -2553,8 +2554,8 @@ Item {
           width: parent.width - Style.space(48)
           anchors.horizontalCenter: parent.horizontalCenter
           horizontalAlignment: TextInput.AlignHCenter
-          color: Color.foreground
-          selectionColor: Util.alpha(Color.accent, 0.4)
+          color: Commons.Color.foreground
+          selectionColor: Util.alpha(Commons.Color.accent, 0.4)
           font.family: Style.font.family
           font.pixelSize: Style.font.heading
           selectByMouse: true
@@ -2593,7 +2594,7 @@ Item {
                 anchors.fill: parent
                 anchors.margins: Style.space(6)
                 radius: Style.space(18)
-                color: memberHover.containsMouse ? Util.alpha(Color.foreground, 0.1) : "transparent"
+                color: memberHover.containsMouse ? Util.alpha(Commons.Color.foreground, 0.1) : "transparent"
                 Behavior on color { ColorAnimation { duration: 120 } }
               }
 
@@ -2622,7 +2623,7 @@ Item {
                 elide: Text.ElideRight
                 maximumLineCount: 1
                 text: root.itemName(member.modelData)
-                color: Color.foreground
+                color: Commons.Color.foreground
                 font.family: Style.font.family
                 font.pixelSize: Style.font.body
               }
@@ -2666,9 +2667,9 @@ Item {
         width: Style.space(232)
         height: menuColumn.height + pad * 2
         radius: Style.space(14)
-        color: Util.alpha(Color.background, 0.97)
+        color: Util.alpha(Commons.Color.background, 0.97)
         border.width: 1
-        border.color: Util.alpha(Color.foreground, 0.15)
+        border.color: Util.alpha(Commons.Color.foreground, 0.15)
 
         Column {
           id: menuColumn
@@ -2685,7 +2686,7 @@ Item {
               width: parent.width
               height: Style.space(34)
               radius: Style.space(10)
-              color: itemHover.containsMouse ? Util.alpha(Color.foreground, 0.12) : "transparent"
+              color: itemHover.containsMouse ? Util.alpha(Commons.Color.foreground, 0.12) : "transparent"
 
               Text {
                 textFormat: Text.PlainText
@@ -2694,7 +2695,7 @@ Item {
                 width: parent.width - Style.space(24)
                 elide: Text.ElideRight
                 text: menuItem.modelData.label
-                color: menuItem.modelData.danger ? "#e06c75" : Color.foreground
+                color: menuItem.modelData.danger ? "#e06c75" : Commons.Color.foreground
                 font.family: Style.font.family
                 font.pixelSize: Style.font.body
               }
@@ -2741,8 +2742,8 @@ Item {
       anchors.fill: parent
       anchors.margins: Style.space(6)
       radius: Style.space(18)
-      color: tile.selected ? Util.alpha(Color.foreground, 0.16)
-        : hover.containsMouse ? Util.alpha(Color.foreground, 0.08) : "transparent"
+      color: tile.selected ? Util.alpha(Commons.Color.foreground, 0.16)
+        : hover.containsMouse ? Util.alpha(Commons.Color.foreground, 0.08) : "transparent"
       Behavior on color { ColorAnimation { duration: 120 } }
     }
 
@@ -2770,9 +2771,9 @@ Item {
         anchors.fill: parent
         visible: tile.isFolder
         radius: Style.space(16)
-        color: Util.alpha(Color.foreground, 0.16)
+        color: Util.alpha(Commons.Color.foreground, 0.16)
         border.width: 1
-        border.color: Util.alpha(Color.foreground, 0.12)
+        border.color: Util.alpha(Commons.Color.foreground, 0.12)
 
         Grid {
           anchors.centerIn: parent
@@ -2803,7 +2804,7 @@ Item {
         radius: Style.space(20)
         color: "transparent"
         border.width: 2
-        border.color: Util.alpha(Color.accent, 0.9)
+        border.color: Util.alpha(Commons.Color.accent, 0.9)
       }
     }
 
@@ -2815,7 +2816,7 @@ Item {
       radius: width / 2
       anchors.horizontalCenter: parent.horizontalCenter
       y: art.y + art.height + Style.space(2)
-      color: Color.accent
+      color: Commons.Color.accent
     }
 
     Text {
@@ -2828,7 +2829,7 @@ Item {
       elide: Text.ElideRight
       maximumLineCount: 1
       text: root.itemName(tile.entry)
-      color: Color.foreground
+      color: Commons.Color.foreground
       font.family: Style.font.family
       font.pixelSize: Style.font.body
     }
