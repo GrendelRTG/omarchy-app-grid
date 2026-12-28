@@ -191,7 +191,9 @@ Item {
                  ws: t.workspace ? t.workspace.id : null, entry: entry ? String(entry.id) : null,
                  at: t.lastIpcObject ? t.lastIpcObject.at : null }
       }),
-      focusedMonitor: Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : null
+      focusedMonitor: Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : null,
+      workspaceBlocks: root.workspaceBlocks,
+      workspaceBlocksFrom: root.currentBlocks ? "monitors/workspaces" : "monitor-workspaces"
     })
   }
 
@@ -856,26 +858,42 @@ Item {
 
   // Omarchy gives each monitor a block of ten ids (1-10, 11-20, ...) and
   // labels them 1-10; see default/hypr/monitor-workspaces.lua. The bar reads
-  // connector -> block from this file, and so does the strip.
-  property var workspaceBlocks: ({})
+  // connector -> block from this file, and so does the strip. Omarchy 4.6
+  // moved the file and leaves the 4.5 one behind to go stale, so the old path
+  // only counts while the new one can't be read.
+  property var currentBlocks: null
+  property var legacyBlocks: ({})
+  readonly property var workspaceBlocks: root.currentBlocks || root.legacyBlocks
+  readonly property string omarchyState: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/omarchy"
 
   FileView {
-    path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/omarchy/monitor-workspaces"
+    path: root.omarchyState + "/monitors/workspaces"
     watchChanges: true
     printErrors: false
     onFileChanged: reload()
-    onLoaded: root.readWorkspaceBlocks(text())
-    onLoadFailed: root.readWorkspaceBlocks("")
+    onLoaded: root.currentBlocks = root.parseWorkspaceBlocks(text())
+    onLoadFailed: root.currentBlocks = null
   }
 
-  function readWorkspaceBlocks(text) {
+  FileView {
+    path: root.omarchyState + "/monitor-workspaces"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: root.legacyBlocks = root.parseWorkspaceBlocks(text())
+    onLoadFailed: root.legacyBlocks = ({})
+  }
+
+  // Lines of "block<TAB>connector<TAB>identity"; the connector is empty for a
+  // monitor that isn't plugged in.
+  function parseWorkspaceBlocks(text) {
     var next = {}
     var lines = String(text || "").split("\n")
     for (var i = 0; i < lines.length; i++) {
       var fields = lines[i].split("\t")
       if (fields.length >= 3 && fields[1] !== "") next[fields[1]] = parseInt(fields[0], 10)
     }
-    root.workspaceBlocks = next
+    return next
   }
 
   // First id of this monitor's block, less one. Until Hyprland has written

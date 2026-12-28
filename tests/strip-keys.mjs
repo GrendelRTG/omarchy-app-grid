@@ -139,4 +139,12 @@ const sel = r => [r.stripWs, r.stripWindow]
   make("DP-1").focusWorkspace(53)
   assert.deepEqual(log, [['hl.dsp.focus({ workspace = "53" })', "DP-1"]], "switch must target the grid's monitor")
 }
+{ // the block file: unplugged monitors have no connector; 4.6's path beats the stale 4.5 one
+  const parse = new Function(`return ${fn("parseWorkspaceBlocks")}`)()
+  assert.deepEqual(parse("0\teDP-1\tAU Optronics\n1\t\tTEST-1\n2\tDP-1\tDell\n"), { "eDP-1": 0, "DP-1": 2 })
+  assert.deepEqual(parse(""), {})
+  assert.match(qml, /omarchyState \+ "\/monitors\/workspaces"[\s\S]*?onLoaded: root\.currentBlocks = /)
+  assert.match(qml, /omarchyState \+ "\/monitor-workspaces"[\s\S]*?onLoaded: root\.legacyBlocks = /)
+  assert.match(qml, /workspaceBlocks: root\.currentBlocks \|\| root\.legacyBlocks/)
+}
 console.log("ok strip-keys")
