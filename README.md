@@ -7,7 +7,8 @@ with a key or a 3-finger swipe up that follows your fingers the whole way.
 
 ![The app grid open over the wallpaper, with the workspace cards expanded](preview.png)
 
-Built against Omarchy 4.0.4 (Hyprland 0.56.2, Quickshell 0.3.1).
+Built against Omarchy 4.0.4 (Hyprland 0.56.2, Quickshell 0.3.1) and checked on
+Omarchy 4.6.3 (Hyprland 0.57.2, Qt 6.12.1).
 
 ## Install
 
@@ -41,6 +42,13 @@ That copies a snippet into `~/.local/state/omarchy/toggles/hypr/`, which
 Omarchy sources on every Hyprland reload. Your own `hypr/*.lua` is never
 touched. The snippet stands aside while Omari's niri mode is on, since that
 binds the same 3-finger slots.
+
+Omarchy 4.6 has 3-finger swipes of its own: up for the AI console, down for the
+Omarchy menu. Turning the grid's gesture on replaces those two, and `off` brings
+them back. If you have bound a 3-finger up, down or vertical swipe yourself,
+yours is kept and `gesture.sh` tells you about the clash. If you installed the
+gesture before this fix, run `gesture.sh on` again after updating: the snippet
+is a copy, so a plugin update doesn't refresh it.
 
 ## Using it
 

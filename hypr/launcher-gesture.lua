@@ -1,9 +1,10 @@
 -- matthewjaybarr.app-grid: GNOME-style 3-finger swipe. Up opens the app grid, down
 -- closes it, and the grid follows the fingers the whole way.
 --
--- Not loaded from here. scripts/dev-link.sh links it into
+-- Not loaded from here. `gesture.sh on` copies it into
 -- ~/.local/state/omarchy/toggles/hypr/, which Omarchy's toggle loader
--- (default/hypr/toggles.lua) sources on every Hyprland reload.
+-- (default/hypr/toggles.lua) sources on every Hyprland reload, after both
+-- Omarchy's defaults and the user's own hypr/*.lua.
 --
 -- Hyprland 0.56 calls the start/update/finish table for every trackpad
 -- event. `delta` is per-event, so travel is accumulated here; turning it
@@ -55,5 +56,34 @@ local function tracker(prefix, sign)
   }
 end
 
-hl.gesture({ fingers = 3, direction = "up", action = tracker("omarchy-app-grid:up", -1) })
-hl.gesture({ fingers = 3, direction = "down", action = tracker("omarchy-app-grid:down", 1) })
+-- Omarchy 4.6 binds 3-finger up (AI console) and down (Omarchy menu) itself,
+-- and Hyprland rejects a second gesture on the same slot, so those two have to
+-- be unset first. Unsetting one that isn't there is a config error too, pcall
+-- or not, and Hyprland can't list gestures. So work it out: Omarchy's are there
+-- if its module was loaded, unless the user's own config already unset them.
+-- Anything the user bound themselves is left alone; ours is then rejected and
+-- gesture.sh says why.
+local function user_unset(direction)
+  local dir = (os.getenv("HOME") or "") .. "/.config/hypr/"
+  for _, name in ipairs({ "hyprland", "monitors", "input", "bindings", "looknfeel", "autostart" }) do
+    local file = io.open(dir .. name .. ".lua", "r")
+    if file then
+      local code = file:read("*a"):gsub("%-%-[^\n]*", "")
+      file:close()
+      if code:find("[\"']unset[\"']") and code:find("[\"']" .. direction .. "[\"']") then
+        return true
+      end
+    end
+  end
+  return false
+end
+
+local function claim(direction, action)
+  if package.loaded["default.hypr.gestures"] and not user_unset(direction) then
+    hl.gesture({ fingers = 3, direction = direction, action = "unset" })
+  end
+  hl.gesture({ fingers = 3, direction = direction, action = action })
+end
+
+claim("up", tracker("omarchy-app-grid:up", -1))
+claim("down", tracker("omarchy-app-grid:down", 1))
