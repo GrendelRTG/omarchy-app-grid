@@ -50,6 +50,16 @@ yours is kept and `gesture.sh` tells you about the clash. If you installed the
 gesture before this fix, run `gesture.sh on` again after updating: the snippet
 is a copy, so a plugin update doesn't refresh it.
 
+## Updating
+
+```bash
+omarchy plugin update matthewjaybarr.app-grid
+omarchy restart shell
+```
+
+The restart matters: on Omarchy 4.6.3 the running shell keeps the grid's old
+code after an update, and only a restart loads the new version.
+
 ## Without Omarchy: niri
 
 The same grid also runs as a small program of its own, next to whatever bar or
@@ -216,5 +226,8 @@ omarchy-shell shell rescanPlugins    # the shell's watcher doesn't follow symlin
 the shell clears its cache, so without that indirection a rescan wouldn't pick
 up your edits; changes to `Launcher.qml` itself still need
 `omarchy restart shell`.
+
+On Omarchy 4.6.3 the rescan doesn't pick up any edits: use
+`omarchy restart shell` after every change.
 
 MIT licensed.
