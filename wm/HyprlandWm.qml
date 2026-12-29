@@ -1,7 +1,7 @@
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
-import QtQuick
+import QtQuick 6.0
 
 // The window manager as the grid sees it, for Omarchy on Hyprland. The grid
 // only talks to this interface; NiriWm.qml is the same thing for niri.

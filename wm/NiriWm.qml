@@ -1,6 +1,6 @@
 import Quickshell
 import Quickshell.Io
-import QtQuick
+import QtQuick 6.0
 
 // The window manager as the grid sees it, for niri. Same interface as
 // HyprlandWm.qml, fed by niri's IPC socket: one JSON value per line.

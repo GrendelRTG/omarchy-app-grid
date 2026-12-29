@@ -54,11 +54,12 @@ is a copy, so a plugin update doesn't refresh it.
 
 ```bash
 omarchy plugin update matthewjaybarr.app-grid
-omarchy restart shell
 ```
 
-The restart matters: on Omarchy 4.6.3 the running shell keeps the grid's old
-code after an update, and only a restart loads the new version.
+Coming from 0.6.0 or older, run `omarchy restart shell` once afterwards: on
+Omarchy 4.6 the running shell keeps those versions' code in memory. Later
+updates load by themselves. If the grid ever doesn't open after one, the same
+restart fixes it.
 
 ## Without Omarchy: niri
 
@@ -219,15 +220,22 @@ A fix during review updates the same submission.
 ```bash
 ln -sfn "$PWD" ~/.config/omarchy/plugins/matthewjaybarr.app-grid
 omarchy-shell shell rescanPlugins    # the shell's watcher doesn't follow symlinks
+omarchy-shell shell reloadPlugins    # on Omarchy 4.6, where a rescan keeps running code
 ```
 
 `Launcher.qml` is a small wrapper that loads `LauncherView.qml` from a
 `?v=<timestamp>` URL. A `keepLoaded` plugin keeps its compiled component when
-the shell clears its cache, so without that indirection a rescan wouldn't pick
+the shell clears its cache, so without that indirection a reload wouldn't pick
 up your edits; changes to `Launcher.qml` itself still need
 `omarchy restart shell`.
 
-On Omarchy 4.6.3 the rescan doesn't pick up any edits: use
-`omarchy restart shell` after every change.
+Two rules keep updates working without a restart (`tests/reload.mjs` checks the
+first):
+
+- Write `import QtQuick 6.0`, never a bare `import QtQuick`. Omarchy's
+  Quickshell rewrites the bare form while loading and serves that copy from
+  memory until it restarts, whatever is on disk.
+- Put a new QML file in a new folder. Qt remembers what a folder held when it
+  first read it, so a file added to a known one fails to load until a restart.
 
 MIT licensed.

@@ -1,4 +1,4 @@
-import QtQuick
+import QtQuick 6.0
 
 // Stable, host-facing shim. The real UI is LauncherView.qml.
 //

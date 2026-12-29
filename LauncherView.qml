@@ -1,7 +1,7 @@
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
-import QtQuick
+import QtQuick 6.0
 import QtQuick.Effects
 import qs.Commons
 import qs.Commons as Commons
