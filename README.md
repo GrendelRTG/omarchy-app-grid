@@ -50,6 +50,38 @@ yours is kept and `gesture.sh` tells you about the clash. If you installed the
 gesture before this fix, run `gesture.sh on` again after updating: the snippet
 is a copy, so a plugin update doesn't refresh it.
 
+## Without Omarchy: niri
+
+The same grid also runs as a small program of its own, next to whatever bar or
+shell you use. It needs [Quickshell](https://quickshell.org) (tested with 0.3.2) and
+`gtk-launch` (from GTK 3).
+
+```bash
+git clone https://github.com/GrendelRTG/omarchy-app-grid.git ~/.local/share/app-grid
+```
+
+Then in `~/.config/niri/config.kdl`:
+
+```kdl
+spawn-at-startup "~/.local/share/app-grid/standalone/app-grid" "start"
+
+binds {
+    Mod+A hotkey-overlay-title="App grid" { spawn "~/.local/share/app-grid/standalone/app-grid"; }
+}
+```
+
+The startup line is optional; without it the first key press starts the grid.
+
+What differs from the Omarchy plugin:
+
+- Workspace cards show each window as its app icon, in column order. Quickshell
+  can't capture single windows on niri, so there are no live previews.
+- No swipe: niri can't bind one. Its own overview keeps its gesture.
+- No **Uninstall…** entry, which is Omarchy's own tool.
+- With [Noctalia](https://noctalia.dev), the grid uses its wallpaper, and its
+  colours if the `gtk4` theme template is on. Otherwise it is plain dark.
+- What you arrange is kept in `~/.local/state/app-grid/app-grid.json`.
+
 ## Using it
 
 **Search** — just type. Enter launches the top hit, arrows/Tab move, Escape

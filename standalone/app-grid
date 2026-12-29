@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# app-grid [toggle|open|close|start|debugState]
+#
+# `start` runs the grid in the background process it needs; the others talk to
+# it, starting it first if it isn't running.
+set -euo pipefail
+
+here=$(dirname "$(readlink -f "$0")")
+command=${1:-toggle}
+call() { quickshell -p "$here" ipc call grid "$1" 2>/dev/null; }
+ready() { [[ $(call ready) == true ]]; }
+
+case $command in
+  start) exec quickshell --no-duplicate -p "$here" ;;
+  toggle|open|close|debugState) ;;
+  *) echo "usage: $0 [toggle|open|close|start|debugState]" >&2; exit 2 ;;
+esac
+
+if ! ready; then
+  [[ $command == close ]] && exit
+  quickshell --no-duplicate --daemonize -p "$here" >/dev/null
+  for _ in {1..40}; do ready && break; sleep 0.1; done
+  ready || { echo "app-grid: the grid didn't start; see: quickshell -p '$here' log" >&2; exit 1; }
+fi
+call "$command"
