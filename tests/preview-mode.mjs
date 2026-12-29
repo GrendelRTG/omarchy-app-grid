@@ -28,8 +28,8 @@ assert.match(qml, /property string previews: "live"/)
 
 // The settings branch of menuItems, with the real previewMode behind root.
 const settings = block("    if (entry.isSettings) {")
-function settingsItems(prefs) {
-  const root = { previewMode: () => previewMode(prefs) }
+function settingsItems(prefs, previews = true) {
+  const root = { previewMode: () => previewMode(prefs), wm: { previews } }
   return new Function("root", "prefs", settings)(root, prefs)
 }
 const items = settingsItems({ previews: "still" })
@@ -38,6 +38,9 @@ assert.deepEqual(items.map(i => i.label), [
   "   Live previews", "✓  Still previews", "   No previews (icons only)", "✓  Show frequent apps"])
 assert.deepEqual(items.slice(2, 5).map(i => i.action), ["previews-live", "previews-still", "previews-off"])
 assert.equal(settingsItems({}).filter(i => i.label.startsWith("✓")).length, 3, "default: one tick per group")
+
+assert.deepEqual(settingsItems({}, false).map(i => i.action), ["click-switch", "click-new", "frequent"],
+  "no preview choices where windows can't be captured")
 
 // The menu action stores the mode named after "previews-".
 const run = block("  function runMenuAction(")

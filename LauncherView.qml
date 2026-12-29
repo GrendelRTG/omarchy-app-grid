@@ -1,7 +1,6 @@
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
-import Quickshell.Hyprland
 import QtQuick
 import QtQuick.Effects
 import qs.Commons
@@ -13,7 +12,8 @@ import qs.Commons as Commons
 Item {
   id: root
 
-  // Injected by omarchy-shell.
+  // Injected by omarchy-shell, or by standalone/shell.qml, whose `shell` also
+  // has prefsPath, wallpaperCommand() and canUninstall.
   property string omarchyPath: Quickshell.env("OMARCHY_PATH")
   property var shell: null
   property var manifest: null
@@ -32,6 +32,19 @@ Item {
     active: !(root.shell && root.shell.appLibrary)
     source: "file://" + (root.omarchyPath || "/usr/share/omarchy") + "/shell/services/AppLibrary.qml"
   }
+
+  // The window manager, behind the interface described in wm/HyprlandWm.qml.
+  // Omarchy is the default; another host passes its own adapter in. The fresh
+  // URL is for `rescanPlugins`, as in Launcher.qml.
+  property var wm: root.defaultWm()
+
+  function defaultWm() {
+    var component = Qt.createComponent(Qt.resolvedUrl("wm/HyprlandWm.qml") + "?v=" + Date.now())
+    if (component.status !== Component.Ready) console.warn("app-grid:", component.errorString())
+    return component.createObject(root)
+  }
+
+  Binding { target: root.wm; property: "active"; value: root.opened }
 
   // ---- sharp icons ----
   //
@@ -185,15 +198,16 @@ Item {
       wheel: root.lastWheel,
       wsIds: root.workspaceIds(),
       expanded: root.stripExpanded,
-      windows: Hyprland.toplevels.values.map(function(t) {
+      windows: root.wm.windows.map(function(t) {
         var entry = root.windowEntry(t)
-        return { title: t.title, appId: root.windowAppId(t), address: t.address,
+        return { address: String(t.address), title: String(t.title), appId: root.wm.appId(t),
                  ws: t.workspace ? t.workspace.id : null, entry: entry ? String(entry.id) : null,
-                 at: t.lastIpcObject ? t.lastIpcObject.at : null }
+                 at: root.wm.geometry(t, root.targetScreen) }
       }),
-      focusedMonitor: Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : null,
-      workspaceBlocks: root.workspaceBlocks,
-      workspaceBlocksFrom: root.currentBlocks ? "monitors/workspaces" : "monitor-workspaces"
+      focusedMonitor: root.wm.focusedMonitor,
+      workspaceBlocks: root.wm.workspaceBlocks,
+      workspaceBlocksFrom: root.wm.currentBlocks === undefined ? undefined
+        : root.wm.currentBlocks ? "monitors/workspaces" : "monitor-workspaces"
     })
   }
 
@@ -244,7 +258,7 @@ Item {
   }
 
   function pickScreen() {
-    var name = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
+    var name = root.wm.focusedMonitor
     var screens = Quickshell.screens
     for (var i = 0; i < screens.length; i++)
       if (screens[i].name === name) return screens[i]
@@ -278,12 +292,12 @@ Item {
   // Open windows whose title matches, as grid items that switch to them.
   function matchingWindows(query) {
     var needle = query.toLowerCase()
-    return Hyprland.toplevels.values.filter(function(t) {
+    return root.wm.windows.filter(function(t) {
       return String(t.title || "").toLowerCase().indexOf(needle) >= 0
     }).map(function(t) {
       var entry = root.windowEntry(t)
       return { id: "window:" + t.address, isWindow: true, toplevel: t,
-               name: root.windowTitle(t), icon: entry ? entry.icon : root.windowAppId(t) }
+               name: root.windowTitle(t), icon: entry ? entry.icon : root.wm.appId(t) }
     })
   }
 
@@ -347,7 +361,7 @@ Item {
 
   FileView {
     id: prefsFile
-    path: Quickshell.env("HOME") + "/.local/state/omarchy/omarchy-app-grid.json"
+    path: root.shell && root.shell.prefsPath || Quickshell.env("HOME") + "/.local/state/omarchy/omarchy-app-grid.json"
     watchChanges: true
     printErrors: false
     // Read synchronously, so no async read can land after a plugin reload has
@@ -618,11 +632,12 @@ Item {
       // What a click on an app that's already open does.
       var mode = root.previewMode()
       return [{ label: (fresh ? "   " : "✓  ") + "Switch to open apps", action: "click-switch" },
-              { label: (fresh ? "✓  " : "   ") + "Always open new windows", action: "click-new" },
+              { label: (fresh ? "✓  " : "   ") + "Always open new windows", action: "click-new" }].concat(
+             !root.wm.previews ? [] : [
               { label: (mode === "live" ? "✓  " : "   ") + "Live previews", action: "previews-live" },
               { label: (mode === "still" ? "✓  " : "   ") + "Still previews", action: "previews-still" },
-              { label: (mode === "off" ? "✓  " : "   ") + "No previews (icons only)", action: "previews-off" },
-              { label: (prefs.showFrequent === false ? "   " : "✓  ") + "Show frequent apps", action: "frequent" }]
+              { label: (mode === "off" ? "✓  " : "   ") + "No previews (icons only)", action: "previews-off" }], [
+              { label: (prefs.showFrequent === false ? "   " : "✓  ") + "Show frequent apps", action: "frequent" }])
     }
     if (entry.isFolder)
       return [{ label: "Open", action: "open" },
@@ -640,7 +655,7 @@ Item {
     items.push(
       { label: root.isFavourite(id) ? "Unpin from favourites" : "Pin to favourites", action: "favourite" },
       { label: root.isHidden(id) ? "Show in launcher" : "Hide from launcher", action: "hide" })
-    items.push(root.menuArmed
+    if (!root.shell || root.shell.canUninstall !== false) items.push(root.menuArmed
       ? { label: "Really uninstall?", action: "uninstall", danger: true }
       : { label: "Uninstall…", action: "arm", danger: true })
     return items
@@ -741,9 +756,9 @@ Item {
   }
 
   // ---- touchpad gesture ----
-  // hypr/launcher-gesture.lua sends `omarchy-app-grid:<up|down>-<begin|at|end>`
-  // on Hyprland's event socket. Listening is deliberately not gated on
-  // `opened`: the first event of an opening swipe arrives while closed.
+  // <up|down>-<begin|at|end>, from hypr/launcher-gesture.lua by way of the
+  // adapter. Listening is deliberately not gated on `opened`: the first event
+  // of an opening swipe arrives while closed.
 
   property string gestureMode: ""   // "", "open", "close"
   property real gestureBase: 0
@@ -756,13 +771,10 @@ Item {
   readonly property int gestureIdleMs: 50
 
   Connections {
-    target: Hyprland
-    function onRawEvent(event) {
-      if (event.name !== "custom") return
-      var data = String(event.data || "")
-      if (data.indexOf("omarchy-app-grid:") !== 0) return
+    target: root.wm
+    function onGesture(data) {
       var parts = data.split(" ")
-      var head = parts[0].substring("omarchy-app-grid:".length)
+      var head = parts[0]
       var mode = head.indexOf("up-") === 0 ? "open" : "close"
       var stage = head.substring(head.indexOf("-") + 1)
       if (stage === "begin") root.gestureBegin(mode)
@@ -849,103 +861,11 @@ Item {
     + (root.dragActive && root.dropOnDash && root.dashFrom < 0 ? 1 : 0)
   readonly property int pageCount: Math.max(1, Math.ceil(apps.length / perPage))
 
-  function workspaceById(id) {
-    var values = Hyprland.workspaces.values
-    for (var i = 0; i < values.length; i++)
-      if (values[i].id === id) return values[i]
-    return null
-  }
-
-  // Omarchy gives each monitor a block of ten ids (1-10, 11-20, ...) and
-  // labels them 1-10; see default/hypr/monitor-workspaces.lua. The bar reads
-  // connector -> block from this file, and so does the strip. Omarchy 4.6
-  // moved the file and leaves the 4.5 one behind to go stale, so the old path
-  // only counts while the new one can't be read.
-  property var currentBlocks: null
-  property var legacyBlocks: ({})
-  readonly property var workspaceBlocks: root.currentBlocks || root.legacyBlocks
-  readonly property string omarchyState: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/omarchy"
-
-  FileView {
-    path: root.omarchyState + "/monitors/workspaces"
-    watchChanges: true
-    printErrors: false
-    onFileChanged: reload()
-    onLoaded: root.currentBlocks = root.parseWorkspaceBlocks(text())
-    onLoadFailed: root.currentBlocks = null
-  }
-
-  FileView {
-    path: root.omarchyState + "/monitor-workspaces"
-    watchChanges: true
-    printErrors: false
-    onFileChanged: reload()
-    onLoaded: root.legacyBlocks = root.parseWorkspaceBlocks(text())
-    onLoadFailed: root.legacyBlocks = ({})
-  }
-
-  // Lines of "block<TAB>connector<TAB>identity"; the connector is empty for a
-  // monitor that isn't plugged in.
-  function parseWorkspaceBlocks(text) {
-    var next = {}
-    var lines = String(text || "").split("\n")
-    for (var i = 0; i < lines.length; i++) {
-      var fields = lines[i].split("\t")
-      if (fields.length >= 3 && fields[1] !== "") next[fields[1]] = parseInt(fields[0], 10)
-    }
-    return next
-  }
-
-  // First id of this monitor's block, less one. Until Hyprland has written
-  // the file, the workspace the monitor shows is in its own block.
-  function workspaceBase() {
-    var block = root.targetScreen ? root.workspaceBlocks[root.targetScreen.name] : undefined
-    if (block === undefined) {
-      var monitor = root.targetScreen ? Hyprland.monitorFor(root.targetScreen) : null
-      var active = monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : 0
-      block = active > 0 ? Math.floor((active - 1) / 10) : 0
-    }
-    return block * 10
-  }
-
-  // What Omarchy's bar shows: the slot in the block, with 10 as "0".
-  function workspaceLabel(id) {
-    var slot = (id - 1) % 10 + 1
-    return slot === 10 ? "0" : String(slot)
-  }
-
-  // The strip follows the monitor where the grid opened: a workspace
-  // that lives on another monitor isn't this screen's to switch to. Ids that
-  // don't exist anywhere yet stay listed -- switching to one creates it here.
-  function workspaceIds() {
-    var monitor = root.targetScreen
-    var values = Hyprland.workspaces.values
-    var ids = []
-    var exists = ({})
-    for (var i = 0; i < values.length; i++) {
-      var ws = values[i]
-      if (ws.id < 1) continue
-      exists[ws.id] = true
-      // By name: it's the one identifier confirmed to resolve on both
-      // objects, and comparing two undefined ids would silently match.
-      if (!monitor || !ws.monitor || ws.monitor.name === monitor.name) ids.push(ws.id)
-    }
-    var base = root.workspaceBase()
-    for (var n = base + 1; n <= base + 5; n++) if (!exists[n]) ids.push(n)
-    ids.sort(function(left, right) { return left - right })
-    return ids
-  }
+  function workspaceIds() { return root.wm.workspaceIds(root.targetScreen) }
 
   // ---- open windows ----
-  //
-  // A workspace's toplevels carry title and app id directly, but geometry
-  // only lives in lastIpcObject, which Quickshell fills on refreshToplevels().
-  // Refresh when the grid opens and whenever Hyprland reports a window change
-  // while it's up.
 
   readonly property bool stripExpanded: prefs.overviewExpanded === true
-  readonly property real screenX: root.targetScreen ? root.targetScreen.x : 0
-  readonly property real screenY: root.targetScreen ? root.targetScreen.y : 0
   readonly property int stripPillHeight: Style.space(24)
   readonly property int stripToggleWidth: Style.space(28)
   readonly property int cardWidth: {
@@ -963,71 +883,45 @@ Item {
     prefs.overviewExpanded = on
   }
 
-  function refreshWindows() { Hyprland.refreshToplevels() }
-
-  Timer { id: windowRefresh; interval: 80; onTriggered: root.refreshWindows() }
-
-  Connections {
-    target: Hyprland
-    function onRawEvent(event) {
-      if (root.opened && /window|floating|fullscreen/.test(event.name)) windowRefresh.restart()
-    }
-  }
-
-  function windowAppId(toplevel) {
-    if (!toplevel) return ""
-    if (toplevel.wayland && toplevel.wayland.appId) return String(toplevel.wayland.appId)
-    var ipc = toplevel.lastIpcObject
-    return ipc && ipc["class"] ? String(ipc["class"]) : ""
-  }
+  function refreshWindows() { root.wm.refresh() }
 
   // A window's app id is usually its desktop file's id, but not always
   // (StartupWMClass, case, reverse-DNS names); heuristicLookup covers those.
   function windowEntry(toplevel) {
-    var appId = root.windowAppId(toplevel)
+    var appId = root.wm.appId(toplevel)
     return appId.length > 0 ? DesktopEntries.heuristicLookup(appId) : null
   }
 
   function windowIcon(toplevel) {
     var entry = root.windowEntry(toplevel)
-    return root.iconSource(entry ? entry.icon : root.windowAppId(toplevel))
+    return root.iconSource(entry ? entry.icon : root.wm.appId(toplevel))
   }
 
   function windowTitle(toplevel) {
     if (toplevel && toplevel.title) return String(toplevel.title)
     var entry = root.windowEntry(toplevel)
-    return entry && root.appLibrary ? root.appLibrary.entryName(entry) : root.windowAppId(toplevel)
+    return entry && root.appLibrary ? root.appLibrary.entryName(entry) : root.wm.appId(toplevel)
   }
 
-  // Tiled first, floating on top, the way they stack on screen.
-  function workspaceWindows(workspace) {
-    if (!workspace) return []
-    var values = workspace.toplevels.values.slice()
-    return values.filter(function(t) { return !(t.lastIpcObject && t.lastIpcObject.floating) })
-      .concat(values.filter(function(t) { return !!(t.lastIpcObject && t.lastIpcObject.floating) }))
-  }
+  function workspaceWindows(id) { return root.wm.workspaceWindows(id) }
 
   function workspaceHint(id) {
-    var titles = root.workspaceWindows(root.workspaceById(id)).map(root.windowTitle)
-    var label = "Workspace " + root.workspaceLabel(id)
+    var titles = root.workspaceWindows(id).map(root.windowTitle)
+    var label = "Workspace " + root.wm.workspaceLabel(id)
     return titles.length > 0 ? label + ": " + titles.join("  ·  ") : label + " (empty)"
   }
 
   // Desktop entry id -> its open windows, most recently focused first.
   readonly property var runningWindows: {
     var byId = ({})
-    var all = Hyprland.toplevels.values
+    var all = root.wm.windows
     for (var i = 0; i < all.length; i++) {
       var entry = root.windowEntry(all[i])
       if (!entry) continue
       var id = String(entry.id)
       ;(byId[id] = byId[id] || []).push(all[i])
     }
-    function recency(t) {
-      var h = t.lastIpcObject ? t.lastIpcObject.focusHistoryID : undefined
-      return h === undefined ? 1e9 : h
-    }
-    for (var key in byId) byId[key].sort(function(a, b) { return recency(a) - recency(b) })
+    for (var key in byId) byId[key].sort(function(a, b) { return root.wm.recency(a) - root.wm.recency(b) })
     return byId
   }
 
@@ -1035,30 +929,15 @@ Item {
     return !!entry && (entry.isWindow || !entry.isFolder && !!root.runningWindows[String(entry.id)])
   }
 
-  // HyprlandToplevel.address comes without the 0x the dispatcher wants.
-  function windowSelector(toplevel) {
-    var address = String((toplevel && toplevel.address) || "")
-    if (address.length === 0) return ""
-    return 'window = "address:' + (address.indexOf("0x") === 0 ? "" : "0x") + address + '"'
-  }
-
-  function focusWindow(toplevel) {
-    var selector = root.windowSelector(toplevel)
-    if (selector) root.afterClose('hl.dsp.focus({ ' + selector + ' })')
+  function focusWindow(window) {
+    root.afterClose(function() { root.wm.focusWindow(window) })
   }
 
   // Moving or closing another window leaves the current workspace alone, so
-  // these dispatch straight away and the grid stays up; rawEvent redraws the
-  // cards. Close is the polite one, so an unsaved editor still asks.
-  function moveWindow(toplevel, id) {
-    var selector = root.windowSelector(toplevel)
-    if (selector) Hyprland.dispatch('hl.dsp.window.move({ ' + selector + ', workspace = "' + id + '", follow = false })')
-  }
-
-  function closeWindow(toplevel) {
-    var selector = root.windowSelector(toplevel)
-    if (selector) Hyprland.dispatch('hl.dsp.window.close({ ' + selector + ' })')
-  }
+  // these go out straight away and the grid stays up; the adapter's `windows`
+  // changing redraws the cards.
+  function moveWindow(window, id) { root.wm.moveWindow(window, id) }
+  function closeWindow(window) { root.wm.closeWindow(window) }
 
   // ---- keyboard in the workspace strip ----
   //
@@ -1070,18 +949,18 @@ Item {
   property string zone: "grid"
   property int stripWs: 0
   property string stripWindow: ""
-  // Address of a window a Shift+arrow just moved, until Hyprland reports it
+  // Address of a window a Shift+arrow just moved, until the window manager reports it
   // on the new workspace. ponytail: stays set if the move never lands; the
   // next Delete/Enter then acts on that window's real workspace, harmlessly.
   property string stripMove: ""
 
-  function stripWindows() { return root.workspaceWindows(root.workspaceById(root.stripWs)) }
+  function stripWindows() { return root.workspaceWindows(root.stripWs) }
 
   // Looked up among all windows, not just this card's: a window that was just
-  // moved is still listed under its old workspace until Hyprland reports it.
+  // moved is still listed under its old workspace until the window manager reports it.
   function stripToplevel() {
     if (root.stripWindow === "") return null
-    var all = Hyprland.toplevels.values
+    var all = root.wm.windows
     for (var i = 0; i < all.length; i++)
       if (String(all[i].address) === root.stripWindow) return all[i]
     return null
@@ -1092,7 +971,7 @@ Item {
   function stripValidate() {
     var ids = root.workspaceIds()
     if (ids.indexOf(root.stripWs) < 0) {
-      var focused = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 0
+      var focused = root.wm.focusedWorkspace
       root.stripWs = ids.indexOf(focused) >= 0 ? focused : ids[0]
       root.stripWindow = ""
     }
@@ -1192,8 +1071,7 @@ Item {
     else root.focusWorkspace(root.stripWs)
   }
 
-  property string pendingDispatch: ""
-  property string pendingMonitor: ""
+  property var pendingAction: null
   property var pendingLaunch: null
 
   // Drop an app on a workspace pill to open it there. There's no need to
@@ -1208,18 +1086,15 @@ Item {
   }
 
   function focusWorkspace(id) {
-    root.afterClose('hl.dsp.focus({ workspace = "' + id + '" })', root.targetScreen ? root.targetScreen.name : "")
+    var screen = root.targetScreen
+    root.afterClose(function() { root.wm.focusWorkspace(id, screen) })
   }
 
-  function afterClose(dispatch, monitor) {
-    // Two things bite here. Hyprland's config is Lua, so a bare
-    // "workspace 2" is parsed as Lua and dies ("')' expected near '2'") --
-    // the dispatcher has to be spelled the way bindings/tiling.lua spells it.
-    // And the switch has to happen *after* the grid is gone: hiding the layer
+  function afterClose(action) {
+    // The switch has to happen *after* the grid is gone: hiding the layer
     // surface refocuses whatever window had focus before, which drags the old
     // workspace back with it.
-    root.pendingDispatch = dispatch
-    root.pendingMonitor = monitor || ""
+    root.pendingAction = action
     root.requestClose()
     workspaceSwitch.restart()
   }
@@ -1228,18 +1103,16 @@ Item {
     id: workspaceSwitch
     interval: root.openMs + 60
     onTriggered: {
-      if (root.pendingDispatch === "") return
-      if (root.pendingMonitor !== "")
-        Hyprland.dispatch('hl.dsp.focus({ monitor = ' + JSON.stringify(root.pendingMonitor) + ' })')
-      Hyprland.dispatch(root.pendingDispatch)
-      root.pendingDispatch = ""
-      root.pendingMonitor = ""
+      var action = root.pendingAction
+      if (!action) return
+      root.pendingAction = null
+      action()
       if (root.pendingLaunch) launchAfterSwitch.restart()
     }
   }
 
-  // Hyprland answers the dispatch asynchronously, so give the switch a beat
-  // to land before launching, or the window opens on the old workspace.
+  // The switch is asynchronous, so give it a beat to land before launching,
+  // or the window opens on the old workspace.
   Timer {
     id: launchAfterSwitch
     interval: 140
@@ -1610,7 +1483,9 @@ Item {
       if (code === 0 && found.length > 0 && found.length <= 4096) root.wallpaperPath = found
       found = null; code = null
     }
-    command: ["timeout", "-k", "1", "2", "readlink", "-f", Quickshell.env("HOME") + "/.local/state/omarchy/current/background"]
+    command: ["timeout", "-k", "1", "2"].concat(root.shell && root.shell.wallpaperCommand
+      ? root.shell.wallpaperCommand(root.targetScreen ? root.targetScreen.name : "")
+      : ["readlink", "-f", Quickshell.env("HOME") + "/.local/state/omarchy/current/background"])
     stdout: StdioCollector { onStreamFinished: { wallpaperProbe.found = text.trim(); wallpaperProbe.settle() } }
     onStarted: { found = null; code = null }
     onExited: function(exitCode) { wallpaperWatchdog.stop(); code = exitCode; settle() }
@@ -1788,7 +1663,7 @@ Item {
               // quietly do something the grid says isn't there.
               // Ctrl+3 is the third workspace of this monitor's block, as
               // SUPER+3 is in Omarchy.
-              var wanted = root.workspaceBase() + (event.key === Qt.Key_0 ? 10 : event.key - Qt.Key_0)
+              var wanted = root.wm.nthWorkspace(root.targetScreen, event.key === Qt.Key_0 ? 10 : event.key - Qt.Key_0)
               if (root.workspaceIds().indexOf(wanted) >= 0) root.focusWorkspace(wanted)
               event.accepted = true
               return
@@ -1889,12 +1764,10 @@ Item {
 
           Rectangle {
             required property int modelData
-            readonly property var workspace: root.workspaceById(modelData)
-            readonly property var windows: root.workspaceWindows(workspace)
+            readonly property var windows: root.workspaceWindows(modelData)
             readonly property bool occupied: windows.length > 0
-            readonly property bool focused: Hyprland.focusedWorkspace !== null
-              && Hyprland.focusedWorkspace.id === modelData
-            readonly property string label: root.workspaceLabel(modelData)
+            readonly property bool focused: root.wm.focusedWorkspace === modelData
+            readonly property string label: root.wm.workspaceLabel(modelData)
             id: pill
             readonly property bool hovered: pillMouse.containsMouse
             readonly property bool keySelected: root.zone === "strip" && root.stripWs === modelData
@@ -2011,18 +1884,17 @@ Item {
                 Rectangle {
                   id: windowBox
                   required property var modelData
-                  readonly property var ipc: modelData.lastIpcObject || ({})
-                  readonly property bool placed: !!ipc.at && !!ipc.size
+                  readonly property var place: root.wm.geometry(modelData, root.targetScreen)
                   readonly property bool hovered: boxMouse.containsMouse
                   readonly property bool keySelected: root.zone === "strip" && root.stripExpanded
                     && root.stripWindow === String(modelData.address)
                   readonly property bool dragged: root.dragActive && root.dragItem === modelData
-                  // Until Hyprland reports geometry, fill the card rather than
+                  // Until the window manager reports geometry, fill the card rather than
                   // stacking every window in the corner.
-                  x: placed ? (ipc.at[0] - root.screenX) * miniScreen.ratio : 0
-                  y: placed ? (ipc.at[1] - root.screenY) * miniScreen.ratio : 0
-                  width: placed ? Math.max(4, ipc.size[0] * miniScreen.ratio) : miniScreen.width
-                  height: placed ? Math.max(4, ipc.size[1] * miniScreen.ratio) : miniScreen.height
+                  x: place ? place.x * miniScreen.ratio : 0
+                  y: place ? place.y * miniScreen.ratio : 0
+                  width: place ? Math.max(4, place.width * miniScreen.ratio) : miniScreen.width
+                  height: place ? Math.max(4, place.height * miniScreen.ratio) : miniScreen.height
                   radius: Style.space(3)
                   color: Util.alpha(Commons.Color.foreground, hovered ? 0.22 : 0.12)
                   border.width: keySelected ? 2 : 1
@@ -2042,7 +1914,7 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 1
                     live: root.previewMode() === "live"
-                    captureSource: root.opened && root.stripExpanded && root.previewMode() !== "off" ? windowBox.modelData.wayland : null
+                    captureSource: root.opened && root.stripExpanded && root.previewMode() !== "off" ? root.wm.captureSource(windowBox.modelData) : null
                   }
 
                   // Centred while there's no picture, then a corner badge.

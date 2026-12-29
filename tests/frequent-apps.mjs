@@ -58,7 +58,7 @@ assert.match(qml, /property bool showFrequent: true/)
 
 // Gear menu toggle, on unless explicitly off.
 const settings = block("    if (entry.isSettings) {")
-const menu = prefs => new Function("root", "prefs", settings)({ previewMode: () => "live" }, prefs)
+const menu = prefs => new Function("root", "prefs", settings)({ previewMode: () => "live", wm: { previews: true } }, prefs)
 assert.deepEqual(menu({ showFrequent: false }).at(-1), { label: "   Show frequent apps", action: "frequent" })
 assert.equal(menu({}).at(-1).label, "✓  Show frequent apps")
 assert.match(block("  function runMenuAction("), /case "frequent":\s*prefs\.showFrequent = prefs\.showFrequent === false/)

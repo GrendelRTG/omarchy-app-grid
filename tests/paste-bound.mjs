@@ -105,7 +105,7 @@ function setup() {
 // wallpaperProbe: deadline, watchdog, and stream/exit in either order
 {
   const at = qml.indexOf("id: wallpaperProbe"), probe = qml.slice(at, qml.indexOf("id: wallpaperWatchdog", at))
-  assert.match(probe, /command: \["timeout", "-k", "1", "2", "readlink"/)
+  assert.match(probe, /command: \["timeout", "-k", "1", "2"\]\.concat\([\s\S]*?\["readlink", "-f"/)
   assert.match(probe, /onExited: function\(exitCode\) \{ wallpaperWatchdog\.stop\(\)/)
   const settleBody = probe.slice(probe.indexOf("function settle()"), probe.indexOf("\n    }\n", probe.indexOf("function settle()")) + 6)
   const make = () => { const root = { wallpaperPath: "old" }; const p = { found: null, code: null, root }; p.settle = new Function("p", "root", `with (p) { return ${settleBody} }`)(p, root); return p }  // QML scope: bare names hit the Process
